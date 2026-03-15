@@ -1,0 +1,952 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Kulturo">
+<meta name="theme-color" content="#0a0a0a">
+<title>Kulturo</title>
+<link rel="manifest" id="manifest-link">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+<style>
+*{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent;}
+html,body{height:100%;overflow:hidden;background:#0a0a0a;}
+body{font-family:'Inter',system-ui,sans-serif;touch-action:none;user-select:none;}
+
+/* ── PROGRESS BAR ── */
+#prog{position:fixed;top:0;left:0;height:3px;background:#fff;z-index:500;transition:width .4s ease;pointer-events:none;}
+
+/* ── HEADER ── */
+#hdr{
+  position:fixed;top:0;left:0;right:0;z-index:400;
+  height:58px;padding:0 16px;
+  display:flex;align-items:center;justify-content:space-between;
+  background:linear-gradient(to bottom,rgba(0,0,0,0.65) 0%,transparent 100%);
+  pointer-events:none;
+}
+#hdr>*{pointer-events:all;}
+.logo{font-size:1.3rem;font-weight:900;letter-spacing:-0.5px;color:#fff;}
+.logo em{color:#a78bfa;font-style:normal;}
+.hdr-btns{display:flex;gap:8px;}
+.hdr-btn{
+  background:rgba(255,255,255,0.12);backdrop-filter:blur(8px);
+  border:1px solid rgba(255,255,255,0.18);border-radius:50%;
+  width:36px;height:36px;display:flex;align-items:center;justify-content:center;
+  font-size:1rem;cursor:pointer;color:#fff;transition:background .2s;
+}
+.hdr-btn:active{background:rgba(255,255,255,0.28);}
+#news-dot{
+  position:absolute;top:6px;right:6px;width:7px;height:7px;
+  background:#f87171;border-radius:50%;display:none;
+}
+
+/* ── FILTER BAR ── */
+#filters{
+  position:fixed;top:58px;left:0;right:0;z-index:399;
+  padding:8px 14px;overflow-x:auto;white-space:nowrap;
+  background:linear-gradient(to bottom,rgba(0,0,0,0.5) 0%,transparent 100%);
+  scrollbar-width:none;pointer-events:none;
+}
+#filters::-webkit-scrollbar{display:none;}
+#filters>*{pointer-events:all;}
+.pill{
+  display:inline-flex;align-items:center;gap:4px;
+  background:rgba(255,255,255,0.12);backdrop-filter:blur(10px);
+  border:1px solid rgba(255,255,255,0.2);border-radius:20px;
+  padding:5px 13px;font-size:0.78rem;font-weight:600;color:rgba(255,255,255,0.8);
+  cursor:pointer;margin-right:6px;transition:all .2s;
+}
+.pill.active{background:rgba(255,255,255,0.9);color:#111;border-color:transparent;}
+.pill:active{opacity:.7;}
+
+/* ── COUNTER ── */
+#counter{
+  position:fixed;top:100px;right:14px;z-index:398;
+  font-size:0.72rem;font-weight:700;color:rgba(255,255,255,0.55);
+  background:rgba(0,0,0,0.35);backdrop-filter:blur(6px);
+  border-radius:10px;padding:3px 8px;pointer-events:none;
+}
+
+/* ── ARENA ── */
+#arena{position:fixed;inset:0;overflow:hidden;}
+
+/* ── CARDS ── */
+.card{
+  position:absolute;inset:0;overflow:hidden;background:#111;
+  will-change:transform;
+}
+.card.current {transform:translateY(0);}
+.card.next    {transform:translateY(100%);}
+.card.prev    {transform:translateY(-100%);}
+.card.sliding {transition:transform .28s cubic-bezier(0.25,0.46,0.45,0.94);}
+
+/* bg image */
+.card-bg{
+  position:absolute;inset:0;
+  background-size:cover;background-position:center;
+  transition:transform .6s ease;
+}
+.card.current .card-bg{transform:scale(1);}
+.card:not(.current) .card-bg{transform:scale(1.04);}
+.card-bg.grad{transform:scale(1)!important;}
+
+/* overlays */
+.card-ov-top{
+  position:absolute;top:0;left:0;right:0;height:240px;
+  background:linear-gradient(to bottom,rgba(0,0,0,0.6) 0%,transparent 100%);
+  pointer-events:none;
+}
+.card-ov-bot{
+  position:absolute;bottom:0;left:0;right:0;height:70%;
+  background:linear-gradient(to top,rgba(0,0,0,0.95) 0%,rgba(0,0,0,0.7) 35%,transparent 100%);
+  pointer-events:none;
+}
+
+/* badge */
+.card-badge{
+  position:absolute;top:112px;left:14px;z-index:10;
+  display:inline-flex;align-items:center;gap:5px;
+  background:rgba(0,0,0,0.4);backdrop-filter:blur(8px);
+  border:1px solid rgba(255,255,255,0.2);
+  border-radius:16px;padding:5px 11px;
+  font-size:0.75rem;font-weight:700;color:#fff;
+}
+
+/* action buttons (right side) */
+.card-actions{
+  position:absolute;right:12px;bottom:140px;z-index:10;
+  display:flex;flex-direction:column;align-items:center;gap:18px;
+}
+.act-btn{
+  display:flex;flex-direction:column;align-items:center;gap:2px;
+  background:none;border:none;cursor:pointer;
+}
+.act-btn .icon{font-size:1.6rem;line-height:1;transition:transform .15s;}
+.act-btn .lbl{font-size:0.65rem;color:rgba(255,255,255,0.75);font-weight:600;}
+
+/* card info (bottom) */
+.card-info{
+  position:absolute;bottom:0;left:0;right:68px;z-index:10;
+  padding:0 16px 28px;
+}
+.card-src{font-size:0.7rem;color:rgba(255,255,255,0.5);margin-bottom:6px;font-weight:500;}
+.card-title{font-size:1.05rem;font-weight:800;color:#fff;line-height:1.3;margin-bottom:8px;}
+.card-short{font-size:0.82rem;color:rgba(255,255,255,0.82);line-height:1.5;margin-bottom:10px;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;}
+.card-more{
+  display:inline-flex;align-items:center;gap:4px;
+  background:rgba(255,255,255,0.14);backdrop-filter:blur(8px);
+  border:1px solid rgba(255,255,255,0.22);border-radius:20px;
+  padding:6px 14px;font-size:0.78rem;font-weight:700;color:#fff;
+  cursor:pointer;
+}
+.card-more:active{background:rgba(255,255,255,0.25);}
+
+/* ghost emoji on gradient cards */
+.ghost{
+  position:absolute;inset:0;display:flex;align-items:center;justify-content:center;
+  font-size:min(45vw,220px);opacity:.1;filter:blur(3px);pointer-events:none;user-select:none;
+}
+
+/* swipe hint */
+#hint{
+  position:absolute;bottom:50px;left:50%;transform:translateX(-50%);
+  display:none;flex-direction:column;align-items:center;gap:4px;
+  animation:bounce 1.5s infinite;z-index:20;pointer-events:none;
+}
+#hint .arr{font-size:1.4rem;color:rgba(255,255,255,0.55);}
+#hint .txt{font-size:0.72rem;color:rgba(255,255,255,0.45);font-weight:600;letter-spacing:1px;text-transform:uppercase;}
+@keyframes bounce{0%,100%{transform:translateX(-50%) translateY(0);}50%{transform:translateX(-50%) translateY(-8px);}}
+
+/* ── BOTTOM SHEET ── */
+#sheet-ov{position:fixed;inset:0;background:rgba(0,0,0,0.6);z-index:600;opacity:0;pointer-events:none;transition:opacity .25s;}
+#sheet-ov.open{opacity:1;pointer-events:all;}
+#sheet{
+  position:fixed;bottom:0;left:0;right:0;z-index:700;
+  background:#111;border-radius:20px 20px 0 0;
+  max-height:82vh;display:flex;flex-direction:column;
+  transform:translateY(100%);transition:transform .3s cubic-bezier(0.34,1.56,0.64,1);
+}
+#sheet.open{transform:translateY(0);}
+.sh-handle{width:36px;height:4px;background:#444;border-radius:2px;margin:12px auto 0;}
+#sh-hdr{padding:14px 18px 8px;display:flex;align-items:center;justify-content:space-between;}
+#sh-badge{font-size:0.78rem;font-weight:700;padding:4px 10px;border-radius:12px;color:#000;}
+#sh-close{background:rgba(255,255,255,0.1);border:none;color:#fff;width:28px;height:28px;border-radius:50%;cursor:pointer;font-size:0.9rem;}
+#sh-title{padding:0 18px 12px;font-size:1.1rem;font-weight:800;color:#fff;line-height:1.35;}
+#sh-body{padding:0 18px 30px;overflow-y:auto;-webkit-overflow-scrolling:touch;flex:1;}
+.sh-text p{font-size:0.9rem;color:rgba(255,255,255,0.82);line-height:1.65;margin-bottom:12px;}
+.sh-anec{background:rgba(255,255,255,0.06);border-left:3px solid #a78bfa;border-radius:0 10px 10px 0;padding:12px 14px;margin-top:10px;}
+.sh-anec strong{color:#a78bfa;font-size:0.8rem;display:block;margin-bottom:5px;}
+.sh-anec p{font-size:0.84rem;color:rgba(255,255,255,0.75);line-height:1.55;margin:0;}
+
+/* ── SAVED PANEL ── */
+#saved-panel{
+  position:fixed;inset:0;z-index:800;background:#0d0d0d;
+  transform:translateX(100%);transition:transform .3s ease;display:flex;flex-direction:column;
+}
+#saved-panel.open{transform:translateX(0);}
+.sp-hdr{padding:56px 18px 12px;display:flex;align-items:center;justify-content:space-between;}
+.sp-hdr h2{font-size:1.15rem;font-weight:800;color:#fff;}
+#sp-close{background:rgba(255,255,255,0.1);border:none;color:#fff;width:32px;height:32px;border-radius:50%;cursor:pointer;font-size:1rem;}
+#saved-list{flex:1;overflow-y:auto;padding:0 18px 24px;}
+.sv-item{background:rgba(255,255,255,0.06);border-radius:12px;padding:13px 14px;margin-bottom:10px;cursor:pointer;transition:background .2s;}
+.sv-item:active{background:rgba(255,255,255,0.1);}
+.sv-cat{font-size:0.72rem;font-weight:700;margin-bottom:4px;}
+.sv-title{font-size:0.88rem;color:#fff;font-weight:600;line-height:1.35;}
+.sv-empty{text-align:center;padding:48px 0;color:rgba(255,255,255,0.3);font-size:0.88rem;line-height:1.8;}
+
+/* ── TOAST ── */
+#toast{
+  position:fixed;bottom:100px;left:50%;transform:translateX(-50%) translateY(10px);
+  background:rgba(30,30,30,0.92);backdrop-filter:blur(10px);
+  color:#fff;padding:9px 18px;border-radius:20px;
+  font-size:0.82rem;font-weight:600;pointer-events:none;
+  opacity:0;transition:all .25s;z-index:900;white-space:nowrap;
+}
+#toast.show{opacity:1;transform:translateX(-50%) translateY(0);}
+
+/* ── LOADING ── */
+#loading{
+  position:fixed;inset:0;background:#0a0a0a;z-index:1000;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;
+  transition:opacity .4s;
+}
+#loading.gone{opacity:0;pointer-events:none;}
+.ld-logo{font-size:2.2rem;font-weight:900;color:#fff;letter-spacing:-1px;}
+.ld-logo em{color:#a78bfa;font-style:normal;}
+.ld-dots{display:flex;gap:7px;}
+.ld-dots span{width:7px;height:7px;background:#a78bfa;border-radius:50%;animation:ld .8s infinite;}
+.ld-dots span:nth-child(2){animation-delay:.15s;}
+.ld-dots span:nth-child(3){animation-delay:.3s;}
+@keyframes ld{0%,80%,100%{transform:scale(.5);opacity:.3;}40%{transform:scale(1);opacity:1;}}
+</style>
+</head>
+<body>
+
+<div id="loading">
+  <div class="ld-logo">kul<em>turo</em></div>
+  <div class="ld-dots"><span></span><span></span><span></span></div>
+</div>
+
+<div id="prog"></div>
+
+<header id="hdr">
+  <div class="logo">kul<em>turo</em></div>
+  <div class="hdr-btns">
+    <button class="hdr-btn" id="refresh-btn" title="Actualiser">🔄<span id="news-dot"></span></button>
+    <button class="hdr-btn" id="saved-btn" title="Sauvegardés">🔖</button>
+  </div>
+</header>
+
+<div id="filters">
+  <button class="pill active" data-cat="all">⚡ Tout</button>
+  <button class="pill" data-cat="histoire">🏛️ Histoire</button>
+  <button class="pill" data-cat="culture">🎭 Culture</button>
+  <button class="pill" data-cat="economie">💰 Éco</button>
+  <button class="pill" data-cat="politique">🗳️ Politique</button>
+  <button class="pill" data-cat="science">🔬 Science</button>
+  <button class="pill" data-cat="news">📰 News</button>
+</div>
+
+<div id="counter"></div>
+
+<div id="arena">
+  <div id="hint">
+    <div class="arr">↑</div>
+    <div class="txt">Swiper</div>
+  </div>
+</div>
+
+<!-- Bottom sheet -->
+<div id="sheet-ov" onclick="closeSheet()"></div>
+<div id="sheet">
+  <div class="sh-handle"></div>
+  <div id="sh-hdr">
+    <span id="sh-badge"></span>
+    <button id="sh-close" onclick="closeSheet()">✕</button>
+  </div>
+  <div id="sh-title"></div>
+  <div id="sh-body"></div>
+</div>
+
+<!-- Saved panel -->
+<div id="saved-panel">
+  <div class="sp-hdr">
+    <h2>🔖 Sauvegardés</h2>
+    <button id="sp-close">✕</button>
+  </div>
+  <div id="saved-list"></div>
+</div>
+
+<div id="toast"></div>
+
+<script>
+// ═══════════════════════════════════════════
+//  CONFIG CATÉGORIES
+// ═══════════════════════════════════════════
+const CATS = {
+  histoire:{ label:'🏛️ Histoire', color:'#f59e0b',
+    grad:'linear-gradient(160deg,#1a0e00 0%,#78350f 60%,#d97706 100%)' },
+  culture: { label:'🎭 Culture',  color:'#ec4899',
+    grad:'linear-gradient(160deg,#1a0014 0%,#831843 60%,#db2777 100%)' },
+  economie:{ label:'💰 Économie', color:'#34d399',
+    grad:'linear-gradient(160deg,#00140a 0%,#065f46 60%,#059669 100%)' },
+  politique:{ label:'🗳️ Politique', color:'#60a5fa',
+    grad:'linear-gradient(160deg,#000e1a 0%,#1e3a5f 60%,#2563eb 100%)' },
+  science: { label:'🔬 Science',  color:'#a78bfa',
+    grad:'linear-gradient(160deg,#0d0020 0%,#4c1d95 60%,#7c3aed 100%)' },
+  news:    { label:'📰 News',     color:'#fb923c',
+    grad:'linear-gradient(160deg,#1a0800 0%,#9a3412 60%,#ea580c 100%)' },
+};
+
+// ═══════════════════════════════════════════
+//  CARTES STATIQUES
+// ═══════════════════════════════════════════
+const CARDS = [
+
+  // ── HISTOIRE ─────────────────────────────
+  { id:'h1', cat:'histoire',
+    image:'https://images.unsplash.com/photo-1516483638261-f4dbaf036963?auto=format&fit=crop&w=800&q=75',
+    title:'Le Colisée accueillait 80 000 spectateurs',
+    short:'Inauguré en 80 après J.-C., le Colisée de Rome reste le plus grand amphithéâtre jamais construit. En 400 ans, il a abrité des milliers de combats de gladiateurs.',
+    body:`<p>L'amphithéâtre Flavien — le Colisée — fut inauguré par l'empereur Titus en 80 ap. J.-C. avec 100 jours de jeux consécutifs. Il pouvait accueillir entre 50 000 et 80 000 spectateurs, répartis par ordre social.</p><p>Sous l'arène en bois se trouvait un labyrinthe souterrain de couloirs et de cages — le <em>hypogeum</em> — d'où surgissaient les fauves et les décors grâce à des treuils et des trappes.</p>`,
+    anecdote:"Le mot 'gladiateur' vient du latin gladius (épée courte). Contrairement aux films, beaucoup de combats ne se terminaient pas par la mort : les gladiateurs entraînés coûtaient cher.", source:'Historia' },
+
+  { id:'h2', cat:'histoire',
+    image:'https://images.unsplash.com/photo-1533929736458-ca588d08c8be?auto=format&fit=crop&w=800&q=75',
+    title:'Athènes invente la démocratie… pour 10% des habitants',
+    short:"La démocratie athénienne du Ve siècle avant J.-C. était révolutionnaire. Mais seuls les citoyens mâles adultes y participaient — femmes, esclaves et étrangers exclus.",
+    body:`<p>Clisthène réforma Athènes vers 508 av. J.-C. pour créer le premier système démocratique de l'histoire. L'<em>ecclésia</em>, assemblée ouverte à tous les citoyens, votait les lois et les guerres.</p><p>Mais "tous les citoyens" représentait environ 30 000 hommes sur une population de 300 000 personnes. Les 270 000 restants — femmes, esclaves, métèques — n'avaient aucun droit politique.</p>`,
+    anecdote:"Socrate fut condamné à mort par cette démocratie directe en 399 av. J.-C., accusé de corrompre la jeunesse. Il aurait pu s'exiler mais choisit la ciguë.", source:'Historia' },
+
+  { id:'h3', cat:'histoire',
+    image:'https://images.unsplash.com/photo-1499856871958-5b9627545d1a?auto=format&fit=crop&w=800&q=75',
+    title:'La Tour Eiffel devait être démolie en 1909',
+    short:"Construite pour l'Exposition universelle de 1889, la Tour Eiffel n'était prévue que pour 20 ans. C'est son antenne de radiotélégraphie qui l'a sauvée de la destruction.",
+    body:`<p>Gustave Eiffel remporta le concours pour l'Exposition universelle de 1889 avec sa tour de 300 mètres. À l'époque, de nombreux artistes et intellectuels parisiens la trouvaient hideuse — Guy de Maupassant mangeait régulièrement à son restaurant pour ne pas la voir depuis son appartement.</p><p>En 1903, la tour fut utilisée pour envoyer des signaux radiotélégraphiques militaires, ce qui justifia sa conservation. En 1914, elle contribua à la victoire de la Marne en brouillant les communications allemandes.</p>`,
+    anecdote:"Gustave Eiffel avait un appartement privé au sommet de la tour. Il y reçut Thomas Edison qui lui offrit un phonographe en guise de cadeau.", source:'Historia' },
+
+  { id:'h4', cat:'histoire',
+    image:'https://images.unsplash.com/photo-1481627834876-b7833e8f5570?auto=format&fit=crop&w=800&q=75',
+    title:'Napoléon était de taille moyenne pour son époque',
+    short:"La légende du 'petit caporal' vient d'une confusion entre pouces français et anglais. Napoléon mesurait 1m69, la taille moyenne d'un Français du XIXe siècle.",
+    body:`<p>À sa mort, les médecins anglais ont relevé une taille de 5 pieds 2 pouces — mais en <em>pouces français</em>, soit environ 1m69. Traduit en pouces anglais, cela donnait 5'7", ce qui était dans la moyenne haute pour l'époque.</p><p>La confusion vient aussi du surnom "le petit caporal" donné par affection par ses soldats, et du fait que sa garde impériale était composée d'hommes de plus de 1m80 — ce qui le faisait paraître petit par contraste.</p>`,
+    anecdote:"Wellington, son adversaire à Waterloo, mesurait 1m77. Napoléon appelait ses adversaires par leurs noms de famille, sauf Wellington qu'il appelait toujours 'Milord'.", source:'Historia' },
+
+  { id:'h5', cat:'histoire',
+    image:'https://images.unsplash.com/photo-1577083553180-732c3edfed6e?auto=format&fit=crop&w=800&q=75',
+    title:"La Première Guerre Mondiale déclenchée par une erreur de trajet",
+    short:"L'assassinat de François-Ferdinand le 28 juin 1914 résulte d'un enchaînement d'erreurs. La voiture de l'Archiduc avait pris la mauvaise route par accident.",
+    body:`<p>Le matin du 28 juin 1914 à Sarajevo, une première tentative d'assassinat échoua : la bombe rata sa cible. L'Archiduc décida alors d'aller visiter les blessés à l'hôpital.</p><p>Dans la confusion, son chauffeur prit la mauvaise route. Un officier lui cria de faire demi-tour. Il s'arrêta devant la boutique où se trouvait justement Gavrilo Princip, qui tira à bout portant. Si le chauffeur ne s'était pas trompé de chemin, la Première Guerre mondiale aurait peut-être été évitée.</p>`,
+    anecdote:"Gavrilo Princip, 19 ans au moment de l'attentat, était tuberculeux et mourut en prison en 1918 sans savoir qu'il avait déclenché la guerre la plus meurtrière de l'histoire.", source:'Historia' },
+
+  { id:'h6', cat:'histoire',
+    image:'https://images.unsplash.com/photo-1561037404-61cd46aa615b?auto=format&fit=crop&w=800&q=75',
+    title:'Cléopâtre était plus proche de nous que des pyramides',
+    short:"Cléopâtre VII (69-30 av. J.-C.) vivait 2 500 ans après la construction des grandes pyramides. Elle est chronologiquement plus proche de nous que de Khéops.",
+    body:`<p>Les grandes pyramides de Gizeh furent construites vers 2560 av. J.-C. Cléopâtre naquit en 69 av. J.-C., soit 2 491 ans plus tard. Aujourd'hui nous sommes en 2025, soit 2 054 ans après Cléopâtre.</p><p>Autrement dit : Cléopâtre est plus proche de nous dans le temps qu'elle ne l'est de la construction des pyramides. Ce fait illustre à quel point l'Égypte ancienne s'étend sur une durée vertigineuse.</p>`,
+    anecdote:"Cléopâtre parlait 9 langues dont le grec (sa langue natale), l'égyptien, l'hébreu, l'araméen et l'éthiopien. Elle fut la première de sa dynastiemacédonienne à apprendre l'égyptien.", source:'Historia' },
+
+  { id:'h7', cat:'histoire',
+    title:'Alexandre le Grand conquit la moitié du monde connu à 32 ans',
+    short:"Alexandre III de Macédoine bâtit le plus grand empire de l'Antiquité en seulement 13 ans de campagnes militaires. Il mourut à Babylone à 32 ans, sans jamais avoir perdu de bataille.",
+    body:`<p>Élève d'Aristote à 13 ans, roi à 20 ans, Alexandre mena ses armées de la Grèce jusqu'à l'Inde actuelle. Son empire s'étendait sur 5 millions de km², de l'Égypte au Pakistan.</p><p>Il fonda plus de 20 villes portant son nom, dont Alexandrie en Égypte — qui devint le centre intellectuel du monde antique avec sa bibliothèque légendaire.</p>`,
+    anecdote:"Alexandre dormait avec deux objets sous son oreiller : l'Iliade d'Homère (annoté par Aristote) et un poignard. Il se comparait à Achille et voulait surpasser ses exploits.", source:'Historia' },
+
+  { id:'h8', cat:'histoire',
+    title:'La Grande Muraille de Chine est quasi invisible depuis l\'espace',
+    short:"Contrairement à l'idée reçue, la Grande Muraille n'est pas visible à l'œil nu depuis l'espace. La NASA et les astronautes chinois l'ont confirmé.",
+    body:`<p>La légende selon laquelle la Grande Muraille est visible depuis la Lune est populaire depuis le XIXe siècle. En réalité, sa largeur (6 à 10 mètres) est trop faible pour être distinguée à l'œil nu depuis l'orbite terrestre basse, et encore moins depuis la Lune.</p><p>L'astronaute chinois Yang Liwei, premier Chinois dans l'espace en 2003, a cherché la muraille et ne l'a pas vue. Il en fut déçu, ayant appris cette "vérité" à l'école comme beaucoup de Chinois.</p>`,
+    anecdote:"La construction de la Grande Muraille s'étale sur plus de 2 000 ans. Les différentes sections furent bâties par des dynasties différentes et ne forment pas une muraille continue.", source:'Historia' },
+
+  { id:'h9', cat:'histoire',
+    image:'https://images.unsplash.com/photo-1543674892-7d64d45df18b?auto=format&fit=crop&w=800&q=75',
+    title:'La Révolution française décapita son propre initiateur',
+    short:"Maximilien Robespierre, l'architecte de la Terreur, finit lui-même sous la guillotine en 1794. Ironie tragique pour celui qui avait envoyé des milliers d'autres à la mort.",
+    body:`<p>La Terreur (1793-1794) fit entre 16 000 et 40 000 victimes officiellement. Robespierre, surnommé "l'Incorruptible", justifiait ces exécutions au nom de la République.</p><p>Le 9 thermidor an II (27 juillet 1794), ses collègues de la Convention, craignant d'être les prochains sur la liste, organisèrent son arrestation. Il fut guillotiné le lendemain avec 21 de ses partisans.</p>`,
+    anecdote:"Marie Antoinette et Louis XVI furent guillotinés en 1793. Mais plus de la moitié des victimes de la Terreur étaient des paysans ou des ouvriers, pas des aristocrates.", source:'Historia' },
+
+  { id:'h10', cat:'histoire',
+    title:'Le mur de Berlin est tombé par accident',
+    short:"Le 9 novembre 1989, un porte-parole est-allemand annonça par erreur l'ouverture immédiate des frontières. Des milliers de Berlinois se précipitèrent vers les checkpoints.",
+    body:`<p>Günter Schabowski reçut une note annonçant l'assouplissement des règles de voyage. Sans lire les détails (applicable "dès le lendemain matin"), il tint une conférence de presse en direct et, interrogé sur la date d'entrée en vigueur, répondit : "Immédiatement, sans délai."</p><p>Les chaînes de télévision diffusèrent la nouvelle en direct. Des milliers de personnes se dirigèrent vers les checkpoints, les gardes débordés finirent par laisser passer, et le Mur tomba.</p>`,
+    anecdote:"La réunification allemande suivit 11 mois plus tard, le 3 octobre 1990. Helmut Kohl, chancelier de l'époque, décida de la mener à marche forcée, craignant que la fenêtre d'opportunité se referme.", source:'Historia' },
+
+  // ── CULTURE ─────────────────────────────
+  { id:'c1', cat:'culture',
+    image:'https://images.unsplash.com/photo-1524995997946-a1c2e315a42f?auto=format&fit=crop&w=800&q=75',
+    title:'Shakespeare a inventé plus de 1 700 mots anglais',
+    short:"Hamlet, Macbeth, Roméo et Juliette… mais aussi 'bedroom', 'lonely', 'generous', 'obscene'. Shakespeare a contribué au vocabulaire anglais comme aucun autre auteur.",
+    body:`<p>William Shakespeare (1564-1616) est crédité de l'invention ou de la première utilisation documentée de plus de 1 700 mots anglais. Parmi eux : <em>bedroom</em>, <em>lonely</em>, <em>generous</em>, <em>obscene</em>, <em>negotiate</em>, <em>swagger</em>.</p><p>Il créait souvent des mots en transformant des noms en verbes ("to elbow", "to champion"), en ajoutant des préfixes ("uncomfortable", "undress") ou en fusionnant deux mots.</p>`,
+    anecdote:"On sait peu de choses certaines sur Shakespeare. Seules 6 de ses signatures manuscrites ont été retrouvées, toutes orthographiées différemment. Il n'a peut-être pas écrit ses œuvres seul.", source:'Cultura' },
+
+  { id:'c2', cat:'culture',
+    image:'https://images.unsplash.com/photo-1579762593175-20226054cad0?auto=format&fit=crop&w=800&q=75',
+    title:'La Joconde mesure 77 × 53 cm — moins qu\'une feuille A2',
+    short:"Le tableau le plus célèbre du monde est remarquablement petit. Les visiteurs du Louvre sont souvent surpris de sa taille. Sa notoriété actuelle date largement de son vol en 1911.",
+    body:`<p>Peinte par Léonard de Vinci entre 1503 et 1519, la Joconde mesure 77 × 53 cm. Au Louvre, elle est exposée derrière une vitre blindée à 8 mètres de distance des visiteurs.</p><p>Avant son vol par l'employé Vincenzo Peruggia en 1911, la Joconde était un tableau estimé mais pas exceptionnellement célèbre. Deux ans de médiatisation mondiale autour de sa disparition en firent un mythe. Peruggia fut arrêté en tentant de la vendre à Florence.</p>`,
+    anecdote:"Léonard de Vinci emporta la Joconde en France avec lui et ne la livra jamais au commanditaire. C'est ainsi qu'elle se retrouva dans les collections royales françaises puis au Louvre.", source:'Cultura' },
+
+  { id:'c3', cat:'culture',
+    image:'https://images.unsplash.com/photo-1489599849927-2ee91cede3ba?auto=format&fit=crop&w=800&q=75',
+    title:'Le cinéma des frères Lumière était prévu pour l\'industrie',
+    short:"Les frères Lumière ne croyaient pas à l'avenir du cinéma comme divertissement. Auguste Lumière pensait que c'était 'une invention sans avenir commercial'.",
+    body:`<p>Louis et Auguste Lumière brevetèrent le Cinématographe en 1895. Leur première projection publique eut lieu le 28 décembre 1895 au Salon Indien du Grand Café à Paris, devant 33 spectateurs payants.</p><p>Les frères Lumière voyaient leur invention comme un outil scientifique et industriel pour documenter le monde. C'est Georges Méliès qui, après avoir assisté à la première projection, comprit immédiatement le potentiel narratif et artistique du médium.</p>`,
+    anecdote:"La célèbre scène du train arrivant en gare de La Ciotat aurait terrorisé les premiers spectateurs qui croyaient le train réel. Cette histoire est en partie une légende urbaine amplifiée par la suite.", source:'Cultura' },
+
+  { id:'c4', cat:'culture',
+    title:'Beethoven était sourd quand il a composé sa 9e symphonie',
+    short:"Ludwig van Beethoven commença à perdre l'ouïe vers 26 ans. Totalement sourd lors de la première de sa 9e Symphonie en 1824, il dirigeait tout de même l'orchestre.",
+    body:`<p>Beethoven commença à souffrir de problèmes auditifs vers 1796. En 1802, désespéré, il écrivit le "Testament de Heiligenstadt" dans lequel il envisageait le suicide. Sa foi en sa mission artistique l'en empêcha.</p><p>Sa 9e Symphonie, considérée comme l'un des chefs-d'œuvre absolus de la musique, fut composée alors qu'il était totalement sourd. À la première en 1824, à la fin du concert, il fallut que la soprano soliste lui touche l'épaule pour qu'il se retourne et voie les applaudissements.</p>`,
+    anecdote:"L'Hymne à la joie (4e mouvement de la 9e Symphonie) est devenu l'hymne officiel de l'Union européenne en 1985. C'est la seule symphonie majeure avec un chœur et des solistes vocaux.", source:'Cultura' },
+
+  { id:'c5', cat:'culture',
+    image:'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?auto=format&fit=crop&w=800&q=75',
+    title:"La langue française compte 100 000 mots, on en utilise 3 000",
+    short:"Le dictionnaire de l'Académie française contient environ 60 000 mots. Mais le Français moyen n'en utilise activement que 2 000 à 3 000 dans la vie quotidienne.",
+    body:`<p>Le Robert Grand compte plus de 100 000 entrées. Pourtant des études linguistiques montrent que la communication quotidienne repose sur environ 300 mots très fréquents (qui couvrent 65% des textes écrits) et un vocabulaire actif de 2 000 à 3 000 mots.</p><p>Pour comprendre 95% d'un texte courant en français, il faut maîtriser environ 3 000 mots. Les 97 000 restants servent pour des textes spécialisés, littéraires ou techniques.</p>`,
+    anecdote:"Le mot 'dépaysement' — ce sentiment d'être dans un environnement inconnu — n'a pas d'équivalent en anglais. Le français est réputé pour ses mots décrivant des états émotionnels nuancés.", source:'Cultura' },
+
+  { id:'c6', cat:'culture',
+    title:'Le blues est la source de presque toute la musique moderne',
+    short:"Rock, jazz, soul, R&B, hip-hop : tous ont leurs racines dans le blues apparu dans le delta du Mississippi à la fin du XIXe siècle.",
+    body:`<p>Le blues naquit vers 1890-1900 parmi les communautés afro-américaines du Sud des États-Unis. Il combinait les chants de travail, les spirituals et la musique ouest-africaine.</p><p>Robert Johnson, B.B. King, Muddy Waters — leurs innovations rythmiques et expressives ont influencé les Beatles, les Rolling Stones, Led Zeppelin, Eric Clapton. Sans le blues, la musique populaire du XXe siècle serait méconnaissable.</p>`,
+    anecdote:"Robert Johnson, considéré comme le père du delta blues, est mort à 27 ans en 1938. Il était si mystérieux de son vivant que la légende dit qu'il vendit son âme au diable au carrefour à minuit.", source:'Cultura' },
+
+  // ── ÉCONOMIE ────────────────────────────
+  { id:'e1', cat:'economie',
+    image:'https://images.unsplash.com/photo-1611974789855-9c2a0a7236a3?auto=format&fit=crop&w=800&q=75',
+    title:'La crise de 1929 débuta par une ruée vers les banques',
+    short:"Le Jeudi Noir du 24 octobre 1929 reste le krach boursier le plus célèbre. Mais la vraie catastrophe économique vint ensuite : 9 000 banques américaines firent faillite en 4 ans.",
+    body:`<p>La Bourse de New York perdit 25% en deux jours fin octobre 1929. Mais le vrai désastre fut la spirale bancaire : les Américains, paniqués, retirèrent leurs économies. Les banques, incapables de rembourser, fermèrent les unes après les autres.</p><p>Le PIB américain chuta de 30% entre 1929 et 1933. Le chômage atteignit 25%. La Grande Dépression dura une décennie et transforma radicalement le rôle de l'État dans l'économie.</p>`,
+    anecdote:"John Maynard Keynes tira une leçon de la crise : les marchés ne se régulent pas seuls. Sa théorie — l'État doit dépenser en période de récession — est toujours enseignée dans toutes les universités.", source:'Éco' },
+
+  { id:'e2', cat:'economie',
+    image:'https://images.unsplash.com/photo-1518546305927-5a555bb7020d?auto=format&fit=crop&w=800&q=75',
+    title:'Le Bitcoin a failli valoir 0€ lors de son lancement',
+    short:"En 2010, un programmeur acheta 2 pizzas contre 10 000 bitcoins. Ces pizzas valent aujourd'hui plusieurs centaines de millions d'euros.",
+    body:`<p>Le 22 mai 2010, Laszlo Hanyecz proposa 10 000 bitcoins pour que quelqu'un lui commande deux pizzas. Un Britannique accepta et commanda des pizzas Papa John's. C'est la première transaction commerciale en bitcoin.</p><p>Au cours actuel, ces 10 000 bitcoins vaudraient plusieurs centaines de millions de dollars. Le "Bitcoin Pizza Day" est célébré chaque 22 mai dans la communauté crypto.</p>`,
+    anecdote:"Satoshi Nakamoto, l'inventeur du Bitcoin, n'a jamais révélé son identité et possède environ 1 million de bitcoins (environ 5% de l'offre totale) qu'il n'a jamais dépensés depuis 2009.", source:'Éco' },
+
+  { id:'e3', cat:'economie',
+    title:'La Chine est devenue la première puissance industrielle mondiale en 30 ans',
+    short:"En 1990, la Chine représentait 3% du PIB mondial. Aujourd'hui, elle produit 28% des biens manufacturés mondiaux — plus que les 8 pays suivants réunis.",
+    body:`<p>La croissance économique chinoise entre 1980 et 2010 est sans précédent dans l'histoire : environ 10% par an pendant 30 ans. 800 millions de personnes sont sorties de la pauvreté.</p><p>La Chine est aujourd'hui le premier producteur mondial d'acier, de ciment, de voitures électriques, de panneaux solaires et de nombreux composants électroniques. Cette ascension a reconfiguré les chaînes d'approvisionnement mondiales.</p>`,
+    anecdote:"Shenzhen était un village de pêcheurs de 30 000 habitants en 1979. Désignée première zone économique spéciale par Deng Xiaoping, elle compte aujourd'hui 13 millions d'habitants et est le centre mondial de l'électronique.", source:'Éco' },
+
+  { id:'e4', cat:'economie',
+    image:'https://images.unsplash.com/photo-1454165804606-c3d57bc86b40?auto=format&fit=crop&w=800&q=75',
+    title:'L\'inflation peut rendre la monnaie d\'un pays inutile',
+    short:"En 1923, l'Allemagne connut une hyperinflation si sévère qu'une miche de pain coûtait 200 milliards de marks. Les gens brûlaient des billets pour se chauffer.",
+    body:`<p>Après la Première Guerre mondiale, l'Allemagne dut payer des réparations colossales. Pour financer ses dettes, elle imprima des billets en masse. L'inflation devint exponentielle : les prix doublaient toutes les 3 à 4 jours en novembre 1923.</p><p>Les travailleurs étaient payés deux fois par jour et couraient faire leurs courses avant que leurs salaires ne perdent leur valeur. Des femmes transportaient des brouettes de billets pour acheter du pain.</p>`,
+    anecdote:"Le gouvernement allemand finit par introduire le Rentenmark en novembre 1923, indexé sur la valeur foncière. L'hyperinflation s'arrêta presque immédiatement. Un trillion d'anciens marks = 1 nouveau mark.", source:'Éco' },
+
+  { id:'e5', cat:'economie',
+    title:'Amazon a perdu de l\'argent pendant 9 ans pour mieux dominer le marché',
+    short:"Jeff Bezos a délibérément sacrifié les profits pendant des années pour gagner des parts de marché. Sa stratégie — investir tout et ne rien distribuer — a transformé le commerce mondial.",
+    body:`<p>Amazon fut fondée en 1994, entra en Bourse en 1997 et ne réalisa son premier bénéfice annuel significatif qu'en 2003. Pendant des années, Bezos réinvestissait tout dans la croissance, repoussant la rentabilité.</p><p>Les actionnaires impatients vendaient. Ceux qui restaient virent leur investissement multiplié par plusieurs milliers. Cette stratégie de "croissance à tout prix" est devenue un modèle pour la Silicon Valley.</p>`,
+    anecdote:"Jeff Bezos envoya à ses actionnaires la même lettre chaque année depuis 1997 en rappel de sa philosophie : 'C'est encore le jour 1.' Pour lui, Amazon est toujours une startup qui doit se battre pour survivre.", source:'Éco' },
+
+  // ── POLITIQUE ───────────────────────────
+  { id:'p1', cat:'politique',
+    image:'https://images.unsplash.com/photo-1529107386315-e1a2ed48a620?auto=format&fit=crop&w=800&q=75',
+    title:'Nelson Mandela passa 27 ans en prison avant de présider son pays',
+    short:"Emprisonné en 1964 pour sabotage contre l'apartheid, Mandela fut libéré en 1990 et élu président de l'Afrique du Sud en 1994. Son parcours reste unique dans l'histoire politique mondiale.",
+    body:`<p>Nelson Mandela passa 18 de ses 27 années de prison à Robben Island, dans une cellule de 4m². Pendant cette période, le régime de l'apartheid continuait de l'offrir une libération s'il renonçait à la lutte armée. Il refusa systématiquement.</p><p>Libéré le 11 février 1990 par F.W. de Klerk, il négocia la fin pacifique de l'apartheid et fut élu président lors des premières élections multiraciales de 1994 avec 62% des voix.</p>`,
+    anecdote:"Mandela prononça à sa sortie de prison les mêmes mots qu'à l'entrée : 'Je n'ai pas d'amertume.' Il nomma son geôlier de Robben Island à un poste dans son gouvernement.", source:'Politique' },
+
+  { id:'p2', cat:'politique',
+    title:'L\'ONU fut créée pour éviter une Troisième Guerre Mondiale',
+    short:"Fondée en 1945 après la Seconde Guerre mondiale, l'ONU rassemble aujourd'hui 193 États membres. Son but premier reste la paix internationale.",
+    body:`<p>La Société des Nations, fondée en 1919 après la Première Guerre mondiale, avait échoué à prévenir la seconde. Les États-Unis ne l'avaient même pas rejointe. L'ONU fut créée à San Francisco en 1945 avec une architecture différente : le Conseil de sécurité, avec 5 membres permanents disposant d'un veto (États-Unis, URSS/Russie, Royaume-Uni, France, Chine).</p><p>Ce système du veto, critiqué pour bloquer les décisions, fut voulu pour que les grandes puissances ne quittent pas l'organisation comme les États-Unis avaient quitté la SDN.</p>`,
+    anecdote:"La Déclaration universelle des droits de l'homme fut adoptée le 10 décembre 1948 sans aucun vote contre. Huit pays s'abstinrent dont l'URSS et l'Arabie Saoudite. Eleanor Roosevelt présida le comité de rédaction.", source:'Politique' },
+
+  { id:'p3', cat:'politique',
+    image:'https://images.unsplash.com/photo-1434030216411-0b793f4b4173?auto=format&fit=crop&w=800&q=75',
+    title:'Gandhi a renversé l\'Empire britannique sans tirer un coup de feu',
+    short:"Mahatma Gandhi a dirigé l'une des premières résistances non-violentes réussies de l'histoire, menant l'Inde à l'indépendance face à la plus grande puissance coloniale du monde.",
+    body:`<p>Gandhi développa le concept de <em>satyagraha</em> (force de vérité) en Afrique du Sud avant de l'appliquer en Inde. La désobéissance civile non-violente — boycotts, grèves, marches — mit progressivement l'Empire britannique en difficulté politique et économique.</p><p>La Marche du Sel de 1930 (388 km à pied pour protester contre la taxe sur le sel) fut un tournant. Elle montra au monde entier l'absurdité de la domination coloniale et mobilisa des millions d'Indiens.</p>`,
+    anecdote:"Gandhi fut assassiné le 30 janvier 1948, six mois après l'indépendance de l'Inde. Ses dernières paroles, tournées vers son assassin, auraient été 'Hé Ram' (Oh Dieu). Il fut nommé 'Père de la nation' par Nehru.", source:'Politique' },
+
+  { id:'p4', cat:'politique',
+    title:'La propagande a inventé la notion de "boucherie de la Grande Guerre"',
+    short:"Les récits de la Première Guerre mondiale comme carnage inutile furent en partie construits après coup. Les soldats de 14-18 croyaient souvent profondément à leur cause.",
+    body:`<p>L'image de la Grande Guerre comme boucherie d'hommes sacrifiés inutilement par des généraux incompétents fut largement construite dans l'entre-deux-guerres, notamment par les littératures pacifistes allemande et britannique.</p><p>Les historiens contemporains nuancent : si les pertes furent catastrophiques (10 millions de soldats morts), de nombreux soldats partageaient les idéaux nationaux de leur époque. La brutalité était réelle, mais le sentiment de "inutilité" est souvent une reconstruction.</p>`,
+    anecdote:"La bataille de la Somme (1916) causa 60 000 pertes britanniques le premier jour, dont 20 000 morts. C'est toujours le jour le plus meurtrier de l'histoire militaire britannique. Pourtant, les Britanniques considéraient avancer comme un succès.", source:'Politique' },
+
+  { id:'p5', cat:'politique',
+    title:'La désinformation existe depuis l\'Antiquité',
+    short:"Jules César, Napoléon, les empereurs chinois : manipuler l'opinion publique est aussi vieux que le pouvoir. Les réseaux sociaux ont juste accéléré ce qui existait depuis toujours.",
+    body:`<p>Octave (futur Auguste) mena contre Marc Antoine l'une des premières campagnes de désinformation documentées : il fit circuler des rumeurs sur la faiblesse morale d'Antoine et sa soumission à Cléopâtre pour délégitimer son rival.</p><p>À la Renaissance, les imprimeries permirent aux monarques et à l'Église de diffuser massivement leur version des faits. Martin Luther s'en servit aussi pour répandre la Réforme. La technique change, la tactique reste.</p>`,
+    anecdote:"Le terme 'fake news' existait avant Trump. Des historiens ont retrouvé des lettres de Cicéron se plaignant de 'fausses nouvelles' (falsa nuntiata) circulant à Rome pendant les guerres civiles.", source:'Politique' },
+
+  // ── SCIENCE ─────────────────────────────
+  { id:'s1', cat:'science',
+    image:'https://images.unsplash.com/photo-1451187580459-43490279c0fa?auto=format&fit=crop&w=800&q=75',
+    title:'L\'Univers a 13,8 milliards d\'années et on peut le "voir" naître',
+    short:"Le Fond Diffus Cosmologique est le rayonnement résiduel du Big Bang. En l'observant, on voit l'Univers tel qu'il était 380 000 ans après sa naissance.",
+    body:`<p>Le Fond Diffus Cosmologique (CMB) est le rayonnement résiduel du Big Bang, visible dans toutes les directions du ciel. En observant ce rayonnement, les astronomes "voient" l'Univers tel qu'il était 380 000 ans après le Big Bang — avant les premières étoiles.</p><p>Le télescope spatial James Webb observe des galaxies formées seulement 300 millions d'années après le Big Bang, repoussant chaque année les limites de ce que nous pouvons observer.</p>`,
+    anecdote:"Si l'Univers avait un an, la Terre ne serait née que le 1er septembre, les premiers humains seraient apparus le 31 décembre à 22h24, et toute l'histoire humaine écrite tiendrait dans les 10 dernières secondes.", source:'Science' },
+
+  { id:'s2', cat:'science',
+    image:'https://images.unsplash.com/photo-1559757148-5c350d0d3c56?auto=format&fit=crop&w=800&q=75',
+    title:'Notre ADN est identique à 99,9% entre tous les humains',
+    short:"Sur 3 milliards de paires de bases, les humains ne diffèrent que de 0,1%. Cela représente pourtant des millions de variations — suffisamment pour créer toute la diversité humaine.",
+    body:`<p>Le génome humain contient environ 3 milliards de paires de bases. 99,9% sont identiques entre n'importe quels deux humains sur Terre. Le 0,1% restant représente 3 millions de différences — suffisant pour créer toute la diversité génétique observable.</p><p>Fait plus surprenant : nous partageons 98,7% de notre ADN avec les chimpanzés, 85% avec la souris, 36% avec la mouche des fruits, et même 24% avec la levure de boulangerie.</p>`,
+    anecdote:"Le génome humain complet, s'il était imprimé en caractères standard, remplirait 200 volumes de l'Encyclopædia Britannica. Pourtant, 98% de cet ADN ne code pour aucune protéine — on l'appelait autrefois 'ADN poubelle', à tort.", source:'Science' },
+
+  { id:'s3', cat:'science',
+    title:'L\'intelligence artificielle a battu le champion du monde d\'échecs en 1997',
+    short:"Deep Blue d'IBM battit Garry Kasparov en mai 1997. Ce fut un tournant symbolique dans l'histoire de l'IA — et le début d'une question sur la place de l'intelligence humaine.",
+    body:`<p>Garry Kasparov, champion du monde depuis 1985, battit Deep Blue en 1996. IBM améliora la machine, et lors du match revanche de mai 1997, Deep Blue gagna 3,5 à 2,5 lors d'un match en 6 parties.</p><p>Kasparov accusa IBM de triche, affirmant que certains coups semblaient trop humains pour être calculés. IBM nia et démonta la machine après le match, refusant une revanche — ce qui alimenta les soupçons.</p>`,
+    anecdote:"Aujourd'hui, n'importe quel smartphone joue aux échecs bien mieux que le meilleur joueur humain. AlphaZero de Google a battu tous les programmes existants en 2017 après s'être entraîné seul pendant 4 heures.", source:'Science' },
+
+  { id:'s4', cat:'science',
+    image:'https://images.unsplash.com/photo-1532094349884-32a9e09e0d49?auto=format&fit=crop&w=800&q=75',
+    title:'La pénicilline a été découverte par accident en 1928',
+    short:"Alexander Fleming rentra de vacances et trouva une moisissure dans sa boîte de Pétri. Cette négligence sauva des centaines de millions de vies.",
+    body:`<p>En septembre 1928, Alexander Fleming remarqua qu'une moisissure (Penicillium notatum) avait contaminé une de ses cultures de staphylocoques. Autour de la moisissure, les bactéries étaient mortes.</p><p>Fleming publia ses observations mais ne put isoler la substance active. Ce sont Howard Florey et Ernst Boris Chain qui, en 1940, purifiè la pénicilline et développèrent sa production en masse. Les trois partagèrent le Nobel de médecine en 1945.</p>`,
+    anecdote:"Sans la pénicilline, de nombreuses infections banales (pneumonie, septicémie, syphilis) étaient mortelles. La Seconde Guerre mondiale bénéficia massivement des premiers stocks de pénicilline à partir de 1943.", source:'Science' },
+
+  { id:'s5', cat:'science',
+    title:'La Terre tourne sur elle-même et autour du Soleil en accélérant',
+    short:"La rotation de la Terre ralentit de 2 millisecondes par siècle à cause de la friction des marées. Dans 1 milliard d'années, une journée durera 25 heures.",
+    body:`<p>La rotation terrestre ralentit progressivement sous l'effet des forces de marée exercées par la Lune. Il y a 620 millions d'années, une journée ne durait que 21,9 heures. Dans quelques milliards d'années, elle durera 25 heures.</p><p>En contrepartie, la Lune s'éloigne de la Terre d'environ 3,8 cm par an. Dans 50 milliards d'années, si le Soleil ne les a pas engloutis, la Terre et la Lune seraient en rotation synchrone l'une de l'autre.</p>`,
+    anecdote:"Depuis 2020, la Terre tourne légèrement plus vite qu'en moyenne. Le 29 juin 2022 a été la journée la plus courte jamais mesurée depuis l'avènement des horloges atomiques, raccourcie de 1,59 ms.", source:'Science' },
+
+  { id:'s6', cat:'science',
+    title:'Le cerveau humain consomme 20% de notre énergie pour 2% de notre poids',
+    short:"Le cerveau est l'organe le plus énergivore du corps. Il brûle du glucose en permanence, même pendant le sommeil — et sa consommation ne varie que peu avec l'effort mental.",
+    body:`<p>Le cerveau humain pèse environ 1,4 kg — 2% du poids corporel — mais consomme 20% de l'énergie totale du corps au repos. Cette consommation est relativement constante : faire un calcul difficile n'augmente la consommation que de 1% supplémentaire.</p><p>Cette évolution semble paradoxale : un organe aussi coûteux énergétiquement devrait être sélectionné contre. Mais notre cerveau nous a permis d'inventer l'agriculture, la médecine, et de survivre malgré un corps physiquement faible.</p>`,
+    anecdote:"Contrairement à la croyance populaire, nous utilisons bien plus de 10% de notre cerveau. Les scanners IRMf montrent que pratiquement toutes les régions sont actives sur 24 heures. Le mythe des 10% serait une mauvaise interprétation des travaux de William James.", source:'Science' },
+];
+
+// ═══════════════════════════════════════════
+//  ÉTAT
+// ═══════════════════════════════════════════
+let allCards  = [...CARDS];
+let filtered  = [];
+let idx       = 0;
+let catFilter = 'all';
+let saved     = JSON.parse(localStorage.getItem('k_saved') || '[]');
+let busy      = false;
+let ty0 = 0, tx0 = 0, dragging = false;
+
+const arena = document.getElementById('arena');
+
+// ═══════════════════════════════════════════
+//  UTILITAIRES
+// ═══════════════════════════════════════════
+function shuffle(a){
+  const b=[...a];
+  for(let i=b.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[b[i],b[j]]=[b[j],b[i]];}
+  return b;
+}
+function toast(msg){
+  const t=document.getElementById('toast');
+  t.textContent=msg;t.classList.add('show');
+  setTimeout(()=>t.classList.remove('show'),2200);
+}
+function updateUI(){
+  const el=document.getElementById('counter');
+  const bar=document.getElementById('prog');
+  if(!filtered.length){el.textContent='';bar.style.width='0';return;}
+  el.textContent=`${idx+1} / ${filtered.length}`;
+  bar.style.width=`${((idx+1)/filtered.length)*100}%`;
+}
+
+// ═══════════════════════════════════════════
+//  BUILD CARD
+// ═══════════════════════════════════════════
+function buildCard(data, pos){
+  const cat = CATS[data.cat] || CATS.news;
+  const isSaved = saved.includes(data.id);
+  const date = data.pubDate
+    ? new Date(data.pubDate).toLocaleDateString('fr-FR',{day:'numeric',month:'short'})
+    : '';
+
+  const el = document.createElement('div');
+  el.className = `card ${pos}`;
+  el.dataset.id = data.id;
+
+  let bg;
+  if(data.image){
+    bg = `<div class="card-bg" style="background-image:url('${data.image}')"></div>`;
+  } else {
+    bg = `<div class="card-bg grad" style="background:${cat.grad}">
+      <div class="ghost">${data.icon||'✦'}</div>
+    </div>`;
+  }
+
+  const src = [data.source, date].filter(Boolean).join(' · ');
+  const linkBtn = data.url
+    ? `<button class="act-btn" onclick="openLink(event,'${data.url}')">
+        <span class="icon">🔗</span><span class="lbl">Source</span></button>`
+    : '';
+
+  el.innerHTML = `
+    ${bg}
+    <div class="card-ov-top"></div>
+    <div class="card-ov-bot"></div>
+    <div class="card-badge">${cat.label}</div>
+    <div class="card-actions">
+      <button class="act-btn" onclick="toggleSave(event,'${data.id}',this)">
+        <span class="icon">${isSaved?'🔖':'🤍'}</span>
+        <span class="lbl">${isSaved?'Sauvé':'Sauver'}</span>
+      </button>
+      ${linkBtn}
+    </div>
+    <div class="card-info">
+      ${src?`<div class="card-src">${src}</div>`:''}
+      <div class="card-title">${data.title}</div>
+      <div class="card-short">${data.short||''}</div>
+      ${(data.body||data.anecdote)
+        ? `<button class="card-more" onclick="openSheet(event,'${data.id}')">Lire plus ›</button>`
+        : ''}
+    </div>`;
+  return el;
+}
+
+// ═══════════════════════════════════════════
+//  RENDU (3 cartes en fenêtre glissante)
+// ═══════════════════════════════════════════
+function rebuild(){
+  // Supprimer toutes les cartes existantes
+  arena.querySelectorAll('.card').forEach(e=>e.remove());
+
+  const hint = document.getElementById('hint');
+
+  if(!filtered.length){
+    arena.insertAdjacentHTML('beforeend',
+      `<div style="position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;
+       justify-content:center;gap:10px;color:rgba(255,255,255,0.35);text-align:center;padding:2rem;">
+       <div style="font-size:3rem">🔍</div>
+       <div style="font-size:0.88rem">Aucune carte.<br>Change de filtre ou reviens plus tard.</div></div>`);
+    updateUI(); return;
+  }
+
+  if(idx>0 && filtered[idx-1]) arena.appendChild(buildCard(filtered[idx-1], 'prev'));
+  arena.appendChild(buildCard(filtered[idx], 'current'));
+  if(idx<filtered.length-1) arena.appendChild(buildCard(filtered[idx+1], 'next'));
+
+  hint.style.display = (idx===0 && filtered.length>1) ? 'flex' : 'none';
+  updateUI();
+}
+
+function applyFilter(){
+  filtered = catFilter==='all'
+    ? shuffle([...allCards])
+    : shuffle(allCards.filter(c=>c.cat===catFilter));
+  idx = 0;
+  rebuild();
+}
+
+// ═══════════════════════════════════════════
+//  NAVIGATION (sans objet rendered — utilise querySelector)
+// ═══════════════════════════════════════════
+function goNext(){
+  if(busy) return;
+  if(idx >= filtered.length-1){ toast('🎉 Tu as tout vu ! Reviens plus tard.'); return; }
+
+  const cCurr = arena.querySelector('.card.current');
+  let   cNext = arena.querySelector('.card.next');
+
+  if(!cCurr){ rebuild(); return; }
+
+  // Si la carte suivante n'est pas encore dans le DOM, la reconstruire
+  if(!cNext){
+    if(filtered[idx+1]){
+      cNext = buildCard(filtered[idx+1], 'next');
+      arena.appendChild(cNext);
+    } else { return; }
+  }
+
+  busy = true;
+  document.getElementById('hint').style.display = 'none';
+
+  // Supprimer la carte précédente (elle sort définitivement)
+  const cPrev = arena.querySelector('.card.prev');
+  if(cPrev) cPrev.remove();
+
+  // Animer
+  cCurr.classList.add('sliding');
+  cNext.classList.add('sliding');
+  cCurr.classList.remove('current'); cCurr.classList.add('prev');
+  cNext.classList.remove('next');    cNext.classList.add('current');
+
+  idx++;
+
+  // Pré-charger la nouvelle carte suivante
+  if(filtered[idx+1]){
+    const nNext = buildCard(filtered[idx+1], 'next');
+    arena.appendChild(nNext);
+  }
+
+  setTimeout(()=>{
+    cCurr.classList.remove('sliding');
+    cNext.classList.remove('sliding');
+    busy = false;
+    updateUI();
+  }, 290);
+}
+
+function goPrev(){
+  if(busy || idx<=0) return;
+
+  const cCurr = arena.querySelector('.card.current');
+  let   cPrev = arena.querySelector('.card.prev');
+
+  if(!cCurr){ rebuild(); return; }
+
+  if(!cPrev){
+    if(filtered[idx-1]){
+      cPrev = buildCard(filtered[idx-1], 'prev');
+      arena.insertBefore(cPrev, arena.firstChild);
+    } else { return; }
+  }
+
+  busy = true;
+
+  // Supprimer la carte suivante
+  const cNext = arena.querySelector('.card.next');
+  if(cNext) cNext.remove();
+
+  // Animer
+  cCurr.classList.add('sliding');
+  cPrev.classList.add('sliding');
+  cCurr.classList.remove('current'); cCurr.classList.add('next');
+  cPrev.classList.remove('prev');    cPrev.classList.add('current');
+
+  idx--;
+
+  // Pré-charger la nouvelle carte précédente
+  if(filtered[idx-1]){
+    const nPrev = buildCard(filtered[idx-1], 'prev');
+    arena.insertBefore(nPrev, arena.firstChild);
+  }
+
+  setTimeout(()=>{
+    cCurr.classList.remove('sliding');
+    cPrev.classList.remove('sliding');
+    busy = false;
+    updateUI();
+  }, 290);
+}
+
+// ═══════════════════════════════════════════
+//  TOUCH HANDLING
+// ═══════════════════════════════════════════
+arena.addEventListener('touchstart', e=>{
+  if(busy) return;
+  ty0 = e.touches[0].clientY;
+  tx0 = e.touches[0].clientX;
+  dragging = false;
+},{passive:true});
+
+arena.addEventListener('touchmove', e=>{
+  if(busy) return;
+  const dy = e.touches[0].clientY - ty0;
+  const dx = e.touches[0].clientX - tx0;
+  if(Math.abs(dx) > Math.abs(dy) + 5) return; // swipe horizontal → ignorer
+  if(!dragging && Math.abs(dy) < 8) return;
+  dragging = true;
+  e.preventDefault();
+
+  const H = arena.clientHeight;
+  const curr = arena.querySelector('.card.current');
+  const nxt  = arena.querySelector('.card.next');
+  const prv  = arena.querySelector('.card.prev');
+
+  if(curr) curr.style.cssText = `transform:translateY(${dy}px);transition:none`;
+  if(dy < 0 && nxt) nxt.style.cssText = `transform:translateY(${H+dy}px);transition:none`;
+  if(dy > 0 && prv) prv.style.cssText = `transform:translateY(${-H+dy}px);transition:none`;
+},{passive:false});
+
+arena.addEventListener('touchend', e=>{
+  if(!dragging || busy) return;
+  const dy = e.changedTouches[0].clientY - ty0;
+
+  // Remettre les cartes à leur position CSS
+  arena.querySelectorAll('.card').forEach(el=>{ el.style.cssText=''; });
+
+  if(dy < -70)      goNext();
+  else if(dy > 70)  goPrev();
+  dragging = false;
+},{passive:true});
+
+// Clavier (desktop)
+document.addEventListener('keydown', e=>{
+  if(e.key==='ArrowUp'   || e.key==='ArrowRight') goNext();
+  if(e.key==='ArrowDown' || e.key==='ArrowLeft')  goPrev();
+});
+
+// ═══════════════════════════════════════════
+//  FILTRES
+// ═══════════════════════════════════════════
+document.querySelectorAll('.pill').forEach(btn=>{
+  btn.addEventListener('click',()=>{
+    document.querySelectorAll('.pill').forEach(b=>b.classList.remove('active'));
+    btn.classList.add('active');
+    catFilter = btn.dataset.cat;
+    applyFilter();
+  });
+});
+
+// ═══════════════════════════════════════════
+//  BOTTOM SHEET
+// ═══════════════════════════════════════════
+function openSheet(e, id){
+  e.stopPropagation();
+  const data = allCards.find(c=>c.id===id);
+  if(!data) return;
+  const cat = CATS[data.cat]||CATS.news;
+
+  document.getElementById('sh-badge').textContent = cat.label;
+  document.getElementById('sh-badge').style.background = cat.color;
+  document.getElementById('sh-title').textContent = data.title;
+
+  let html = `<div class="sh-text">${data.body||''}</div>`;
+  if(data.anecdote) html += `<div class="sh-anec"><strong>💡 Le saviez-vous ?</strong><p>${data.anecdote}</p></div>`;
+  document.getElementById('sh-body').innerHTML = html;
+
+  document.getElementById('sheet').classList.add('open');
+  document.getElementById('sheet-ov').classList.add('open');
+}
+function closeSheet(){
+  document.getElementById('sheet').classList.remove('open');
+  document.getElementById('sheet-ov').classList.remove('open');
+}
+
+// Sheet : fermer en swipant vers le bas
+let shY = 0;
+const shEl = document.getElementById('sheet');
+shEl.addEventListener('touchstart', e=>{ shY=e.touches[0].clientY; },{passive:true});
+shEl.addEventListener('touchend',   e=>{ if(e.changedTouches[0].clientY - shY > 80) closeSheet(); },{passive:true});
+
+// ═══════════════════════════════════════════
+//  SAUVEGARDES
+// ═══════════════════════════════════════════
+function toggleSave(e, id, btn){
+  e.stopPropagation();
+  if(saved.includes(id)){
+    saved = saved.filter(s=>s!==id);
+    btn.querySelector('.icon').textContent = '🤍';
+    btn.querySelector('.lbl').textContent  = 'Sauver';
+    toast('Retiré');
+  } else {
+    saved.push(id);
+    btn.querySelector('.icon').textContent = '🔖';
+    btn.querySelector('.lbl').textContent  = 'Sauvé';
+    const ic = btn.querySelector('.icon');
+    ic.style.transform='scale(1.5)';
+    setTimeout(()=>ic.style.transform='',200);
+    toast('💾 Sauvegardé !');
+  }
+  localStorage.setItem('k_saved', JSON.stringify(saved));
+  renderSaved();
+}
+function openLink(e, url){ e.stopPropagation(); window.open(url,'_blank'); }
+
+const savedPanel = document.getElementById('saved-panel');
+document.getElementById('saved-btn').addEventListener('click',()=>{ renderSaved(); savedPanel.classList.add('open'); });
+document.getElementById('sp-close').addEventListener('click', ()=>savedPanel.classList.remove('open'));
+
+function renderSaved(){
+  const list = document.getElementById('saved-list');
+  const items = allCards.filter(c=>saved.includes(c.id));
+  if(!items.length){
+    list.innerHTML=`<div class="sv-empty"><div style="font-size:2.5rem">🔖</div><div>Aucune carte sauvegardée.<br>Appuie sur 🤍 pour en garder.</div></div>`;
+    return;
+  }
+  list.innerHTML = items.map(c=>{
+    const cat = CATS[c.cat]||CATS.news;
+    return `<div class="sv-item" onclick="jumpTo('${c.id}')">
+      <div class="sv-cat" style="color:${cat.color}">${cat.label}</div>
+      <div class="sv-title">${c.title}</div>
+    </div>`;
+  }).join('');
+}
+
+function jumpTo(id){
+  savedPanel.classList.remove('open');
+  catFilter = 'all';
+  document.querySelectorAll('.pill').forEach(b=>b.classList.toggle('active', b.dataset.cat==='all'));
+  filtered = shuffle([...allCards]);
+  const i = filtered.findIndex(c=>c.id===id);
+  if(i >= 0){ idx=i; rebuild(); }
+}
+
+// ═══════════════════════════════════════════
+//  NEWS (RSS via rss2json)
+// ═══════════════════════════════════════════
+const FEEDS = [
+  'https://www.lemonde.fr/rss/une.xml',
+  'https://www.lefigaro.fr/rss/figaro_actualites.xml',
+];
+let newsLoaded = false;
+
+async function fetchNews(){
+  const base = 'https://api.rss2json.com/v1/api.json?count=6&rss_url=';
+  const news = [];
+  for(const feed of FEEDS){
+    try{
+      const r = await fetch(base + encodeURIComponent(feed));
+      const j = await r.json();
+      if(j.items) j.items.forEach((item,i)=>{
+        news.push({
+          id: `n${Date.now()}_${i}`,
+          cat: 'news',
+          title: item.title,
+          short: item.description?.replace(/<[^>]+>/g,'').slice(0,180)+'…' || '',
+          body: `<p>${item.description?.replace(/<[^>]+>/g,'')||''}</p>`,
+          source: j.feed?.title || 'News',
+          pubDate: item.pubDate,
+          url: item.link,
+          image: item.enclosure?.link || item.thumbnail || null,
+        });
+      });
+    } catch(err){}
+  }
+  if(news.length){
+    allCards = [...CARDS, ...news];
+    newsLoaded = true;
+    document.getElementById('news-dot').style.display='block';
+    toast('📰 News chargées !');
+  }
+}
+
+document.getElementById('refresh-btn').addEventListener('click', async ()=>{
+  toast('Actualisation…');
+  await fetchNews();
+  if(catFilter==='all'||catFilter==='news') applyFilter();
+});
+
+// ═══════════════════════════════════════════
+//  PWA MANIFEST
+// ═══════════════════════════════════════════
+(function(){
+  const m={
+    name:'Kulturo',short_name:'Kulturo',start_url:'.',display:'standalone',
+    background_color:'#0a0a0a',theme_color:'#0a0a0a',
+    icons:[{
+      src:`data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='22' fill='%23a78bfa'/><text y='70' x='50' font-size='55' text-anchor='middle'>⚡</text></svg>`,
+      sizes:'192x192',type:'image/svg+xml'
+    }]
+  };
+  const blob = new Blob([JSON.stringify(m)],{type:'application/json'});
+  document.getElementById('manifest-link').href = URL.createObjectURL(blob);
+})();
+
+// ═══════════════════════════════════════════
+//  INIT
+// ═══════════════════════════════════════════
+applyFilter();
+setTimeout(()=>{
+  document.getElementById('loading').classList.add('gone');
+  fetchNews();
+}, 600);
+</script>
+</body>
+</html>
